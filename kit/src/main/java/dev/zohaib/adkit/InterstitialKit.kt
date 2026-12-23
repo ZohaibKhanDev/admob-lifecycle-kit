@@ -64,7 +64,10 @@ class InterstitialKit(
     /** Use a unique key per logical break. Capture ViewModel state only in onContinue. */
     fun showOrContinue(host: ComponentActivity, key: String, onContinue: (Outcome) -> Unit) {
         checkThread()
-        check(!closed)
+        if (closed) {
+            onContinue(Outcome.INACTIVE)
+            return
+        }
         val active = host.lifecycle.currentState == Lifecycle.State.RESUMED &&
             !host.isFinishing && !host.isDestroyed && !host.isChangingConfigurations
         val token = gate.begin(key, elapsedRealtime(), active, loadedAt, onContinue)

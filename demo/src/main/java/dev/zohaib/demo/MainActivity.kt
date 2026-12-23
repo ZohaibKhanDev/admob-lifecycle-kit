@@ -50,6 +50,11 @@ class QuizModel(app: Application) : AndroidViewModel(app) {
 class MainActivity : ComponentActivity() {
     private val model by viewModels<QuizModel>()
 
+    override fun onResume() {
+        super.onResume()
+        if (model.initialized) model.ads.preload()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {

@@ -1,42 +1,157 @@
 # AdMob Lifecycle Kit
 
-A Kotlin interstitial controller for Android 6.0+ with a Jetpack Compose quiz demo. Keep one controller in a ViewModel so an Activity recreation preserves the cached ad, cooldown and pending result.
+[![CI](https://github.com/ZohaibKhanDev/admob-lifecycle-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/ZohaibKhanDev/admob-lifecycle-kit/actions/workflows/ci.yml)
+[![JitPack](https://jitpack.io/v/ZohaibKhanDev/admob-lifecycle-kit.svg)](https://jitpack.io/#ZohaibKhanDev/admob-lifecycle-kit)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![minSdk](https://img.shields.io/badge/minSdk-23-blue)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)
 
-## Run Quiz Break
+A small, lifecycle-safe controller for **AdMob interstitial ads** on Android 6.0+. Keep one instance in a ViewModel and it handles preloading, expiry, cooldowns, duplicate taps, Activity recreation and exactly-once results. Your screen never leaks and your flow always continues.
 
-Open the repository root in Android Studio. Set the Gradle JDK to 17 and install Android SDK 36. Select the demo configuration and run on a device with Google Play services. The demo uses Google's Android sample app ID and interstitial test ID.
+```kotlin
+ads.showOrContinue(activity, "round-42") { outcome -> showResult(outcome) }
+```
 
-Choose an answer and tap Finish quiz. When READY, dismiss the test ad to see the result. Repeat within 30 seconds to see COOLDOWN. Try finishing before loading completes or offline to see NOT_READY. Rotate during a round to check the selection. The demo requires an internet connection to fetch ads.
+## Why
 
-    ./gradlew :kit:testDebugUnitTest :kit:assembleRelease :demo:assembleDebug
+Most interstitial code is copied between projects and gets the same edge cases wrong:
 
-The debug APK is in demo/build/outputs/apk/debug. The library AAR is in kit/build/outputs/aar. Prefer the Gradle module for transitive dependencies.
+| Problem | What the kit does |
+|---|---|
+| Ad shown twice on a double tap | Duplicate keys and in-flight requests are ignored |
+| Ad shown too often | Configurable cooldown that starts on dismissal |
+| Stale ads served | Ads expire locally after 55 minutes |
+| Rotation loses the cached ad or the pending result | State lives in the ViewModel, not the Activity |
+| Activity leaked in a callback | The callback receives only an `Outcome`; nothing holds the Activity |
+| The game stalls when no ad is ready | Every break continues immediately with a reason |
 
-## Integrate
+## Installation
 
-Copy kit into your project and include(":kit") in settings.gradle.kts. Use implementation(project(":kit")) in the app. The root build declares the Android library and Kotlin Android plugins. Use Google Maven and Maven Central. See demo/src/main/AndroidManifest.xml for the application ID metadata. Replace sample IDs for production and handle consent before initializing Mobile Ads or requesting ads. Use test IDs during development.
+### JitPack
 
-In your AndroidViewModel, after initializing the SDK and obtaining permission to request ads, call preload on the main thread.
+Add JitPack to `settings.gradle.kts`:
 
-~~~kotlin
-val ads = InterstitialKit(application, unitId, cooldownMs = 90_000)
-val outcome = MutableStateFlow<Outcome?>(null)
-
-fun finishRound(activity: ComponentActivity, roundId: String) {
-    ads.showOrContinue(activity, roundId) { outcome.value = it }
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://jitpack.io")
+    }
 }
+```
 
-override fun onCleared() = ads.close()
-~~~
+Then add the dependency to your app module:
 
-Observe ads.status and outcome from Compose. Invoke finishRound from a user action at a natural break. Give each new round a unique stable ID. Keep the callback limited to retained state so it never holds an old Activity or navigation controller. Consume the result in the current UI. Call close when the owner is permanently cleared or consent is withdrawn. Create a new instance if consent returns.
+```kotlin
+dependencies {
+    implementation("com.github.ZohaibKhanDev:admob-lifecycle-kit:1.0.0")
+}
+```
+
+### Source module
+
+Copy the `kit` folder into your project, add `include(":kit")` to `settings.gradle.kts`, and use `implementation(project(":kit"))`.
+
+### Manifest
+
+Add your AdMob application ID (see [demo/src/main/AndroidManifest.xml](demo/src/main/AndroidManifest.xml)):
+
+```xml
+<meta-data
+    android:name="com.google.android.gms.ads.APPLICATION_ID"
+    android:value="ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy"/>
+```
+
+## Usage
+
+Handle user consent (for example with Google's UMP SDK) and initialize Mobile Ads first. Then create the kit in an `AndroidViewModel` and call `preload()` on the main thread.
+
+```kotlin
+class GameViewModel(app: Application) : AndroidViewModel(app) {
+    val ads = InterstitialKit(app, unitId = "ca-app-pub-.../...", cooldownMs = 90_000)
+    val outcome = MutableStateFlow<Outcome?>(null)
+
+    fun onSdkReady() = ads.preload()
+
+    fun finishRound(activity: ComponentActivity, roundId: String) {
+        ads.showOrContinue(activity, roundId) { outcome.value = it }
+    }
+
+    override fun onCleared() = ads.close()
+}
+```
+
+Refresh stale inventory when the screen comes back:
+
+```kotlin
+override fun onResume() {
+    super.onResume()
+    viewModel.ads.preload()
+}
+```
+
+Observe the loading state from Compose:
+
+```kotlin
+val status by viewModel.ads.status.collectAsState()
+```
+
+Need targeting or extras? Pass a custom request:
+
+```kotlin
+InterstitialKit(app, unitId) {
+    AdRequest.Builder().setContentUrl("https://example.com/quiz").build()
+}
+```
+
+## Outcomes
+
+| `Outcome` | Meaning | Cooldown starts |
+|---|---|---|
+| `DISMISSED` | The ad was shown and closed | Yes |
+| `FAILED` | The SDK could not show the ad | No |
+| `INACTIVE` | The Activity wasn't resumed, or the kit was closed | No |
+| `COOLDOWN` | Too soon after the last ad | No |
+| `NOT_READY` | No ad loaded yet (loading, offline or failed) | No |
+| `EXPIRED` | The cached ad was older than 55 minutes | No |
+
+`Status` values: `IDLE`, `LOADING`, `READY`, `SHOWING`, `LOAD_FAILED`, `CLOSED`.
 
 ## Behavior
 
-- All controller methods run on the main thread. Loading is single-flight. Pass a trailing lambda to construct a custom AdRequest.
-- Ads expire locally after 55 minutes. Call preload on resume to refresh stale inventory. Retry failed loads explicitly or at the next active break.
-- An inactive host, cooldown, expired ad or missing inventory continues immediately. Dismissal starts the cooldown. A show failure continues without starting the cooldown.
-- While showing, further requests are ignored. Consecutive duplicate keys are ignored even after a skip. Each accepted break completes once on skip or terminal SDK callback. Closing cancels pending delivery. Process death resets in-memory state.
-- Unit tests cover the decision logic. Device checks require a real SDK session.
+- Call every method on the main thread. Loading is single-flight.
+- While an ad is showing, further requests are ignored. The same key twice in a row is ignored, even after a skip, so give each break a unique, stable ID.
+- Each accepted break completes exactly once. `close()` cancels pending delivery; create a new instance if consent returns.
+- After a skip or a finished ad, the kit preloads the next one automatically. Retry `LOAD_FAILED` with `preload()`.
+- State is in memory only and resets on process death.
 
-MIT © Muhammad Zohaib Imtiaz
+## Demo: Quiz Break
+
+Open the project in Android Studio with JDK 17 and Android SDK 36, then run the `demo` configuration on a device or emulator with Google Play services. It uses Google's sample app ID and test interstitial unit.
+
+1. Pick an answer and tap **Finish quiz**. When the status is `READY`, a test ad appears. Close it to see `DISMISSED`.
+2. Tap **Try again** and finish within 30 seconds to see `COOLDOWN`.
+3. Finish before loading completes, or offline, to see `NOT_READY`.
+
+Build from the command line:
+
+```bash
+./gradlew :kit:testDebugUnitTest :kit:assembleRelease :demo:assembleDebug
+```
+
+The APK is in `demo/build/outputs/apk/debug`, the AAR in `kit/build/outputs/aar`.
+
+## Production checklist
+
+- Replace the sample app ID and unit ID with your own. Use test IDs during development.
+- Get consent before initializing Mobile Ads or requesting ads.
+- Show interstitials only at natural breaks after a user action, per the [AdMob policies](https://support.google.com/admob/answer/6066980).
+
+## Contributing
+
+Pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [CHANGELOG](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE) © Muhammad Zohaib Imtiaz
