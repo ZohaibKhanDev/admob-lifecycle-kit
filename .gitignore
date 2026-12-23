@@ -5,3 +5,6 @@ build/
 local.properties
 *.iml
 .DS_Store
+
+# Demo video (shared separately)
+*.mp4

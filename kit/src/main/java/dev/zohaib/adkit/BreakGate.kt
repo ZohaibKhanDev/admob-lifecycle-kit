@@ -2,8 +2,8 @@ package dev.zohaib.adkit
 
 enum class Outcome { DISMISSED, FAILED, INACTIVE, COOLDOWN, NOT_READY, EXPIRED }
 
-internal class BreakGate(private val cooldownMs: Long) {
-    init { require(cooldownMs >= 0) }
+internal class BreakGate(private val cooldownMs: Long, private val maxAgeMs: Long = MAX_AGE) {
+    init { require(cooldownMs >= 0 && maxAgeMs > 0) }
 
     private var lastShown: Long? = null
     private var lastKey: String? = null
@@ -21,7 +21,7 @@ internal class BreakGate(private val cooldownMs: Long) {
             !active -> Outcome.INACTIVE
             shown != null && now - shown < cooldownMs -> Outcome.COOLDOWN
             loadedAt == null -> Outcome.NOT_READY
-            now - loadedAt >= MAX_AGE -> Outcome.EXPIRED
+            now - loadedAt >= maxAgeMs -> Outcome.EXPIRED
             else -> null
         }
         if (skip != null) {

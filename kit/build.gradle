@@ -22,6 +22,8 @@ dependencies {
     api 'com.google.android.gms:play-services-ads:24.5.0'
     api 'androidx.activity:activity-ktx:1.10.1'
     api 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.2'
+    api 'androidx.lifecycle:lifecycle-process:2.9.2'
+    api 'com.google.android.ump:user-messaging-platform:3.2.0'
     testImplementation 'junit:junit:4.13.2'
 }
 kotlin { jvmToolchain(17) }
