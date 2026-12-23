@@ -1,4 +1,4 @@
 jdk:
   - openjdk17
 install:
-  - ./gradlew :kit:publishReleasePublicationToMavenLocal
+  - ./gradlew :admob-lifecycle-kit:publishAndroidReleasePublicationToMavenLocal :admob-lifecycle-kit:publishKotlinMultiplatformPublicationToMavenLocal :admob-lifecycle-kit-compose:publishAndroidReleasePublicationToMavenLocal :admob-lifecycle-kit-compose:publishKotlinMultiplatformPublicationToMavenLocal

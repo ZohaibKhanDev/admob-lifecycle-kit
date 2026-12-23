@@ -8,7 +8,7 @@ Thanks for helping improve AdMob Lifecycle Kit.
 4. Run the checks before opening a pull request:
 
    ```bash
-   ./gradlew :kit:testDebugUnitTest :kit:assembleRelease :demo:assembleDebug
+   ./gradlew :admob-lifecycle-kit:allTests :demo:assembleDebug
    ```
 
 5. Use Google's test ad unit IDs only. Never commit production AdMob IDs.

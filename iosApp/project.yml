@@ -1,0 +1,52 @@
+name: iosApp
+options:
+  bundleIdPrefix: dev.zohaib
+  deploymentTarget:
+    iOS: "15.0"
+packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
+    from: 13.0.0
+  UserMessagingPlatform:
+    url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git
+    from: 3.0.0
+targets:
+  iosApp:
+    type: application
+    platform: iOS
+    sources: [iosApp]
+    info:
+      path: iosApp/Info.plist
+      properties:
+        CFBundleDisplayName: AdKit Playground
+        CFBundleShortVersionString: "2.0.0"
+        CFBundleVersion: "3"
+        UILaunchScreen: {}
+        GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
+        CADisableMinimumFrameDurationOnPhone: true
+        UIApplicationSupportsIndirectInputEvents: true
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        SKAdNetworkItems:
+          - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.zohaib.demo
+        FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../demo-shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS: ["$(inherited)", "-framework", "DemoShared", "-ObjC"]
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - package: GoogleMobileAds
+      - package: UserMessagingPlatform
+        product: GoogleUserMessagingPlatform
+    preBuildScripts:
+      - name: Build Kotlin framework
+        basedOnDependencyAnalysis: false
+        script: |
+          export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+          cd "$SRCROOT/.."
+          ./gradlew :demo-shared:embedAndSignAppleFrameworkForXcode

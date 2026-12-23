@@ -6,7 +6,7 @@ on:
   pull_request:
 
 jobs:
-  build:
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,10 +16,23 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and build
-        run: ./gradlew :kit:testDebugUnitTest :kit:assembleRelease :demo:assembleDebug
+        run: ./gradlew :admob-lifecycle-kit:testDebugUnitTest :admob-lifecycle-kit:assembleRelease :admob-lifecycle-kit-compose:assembleRelease :demo:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: outputs
           path: |
             kit/build/outputs/aar/*.aar
+            kit-compose/build/outputs/aar/*.aar
             demo/build/outputs/apk/debug/*.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test on the iOS simulator and compile the iOS modules
+        run: ./gradlew :admob-lifecycle-kit:iosSimulatorArm64Test :admob-lifecycle-kit-compose:compileKotlinIosArm64 :demo-shared:compileKotlinIosSimulatorArm64

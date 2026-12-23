@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-23
+
+### Added
+- **Kotlin Multiplatform.** The kits, consent and rules now live in `commonMain` and run on Android and iOS (arm64 and simulator arm64; the core module also targets x64).
+- iOS support through a small Swift bridge (`IosAdsBridge`) over Google Mobile Ads and UMP from Swift Package Manager.
+- `admob-lifecycle-kit-compose` module with `AdBanner` for Compose Multiplatform.
+- `AdKit.startSdk` to start Mobile Ads from shared code.
+- AdKit Playground on iOS: the same Compose UI as Android.
+- CI job on macOS that runs the shared tests on the iOS simulator.
+
+### Changed
+- **Breaking:** modules are renamed `admob-lifecycle-kit` and `admob-lifecycle-kit-compose`. Android coordinates are now `com.github.ZohaibKhanDev.admob-lifecycle-kit:admob-lifecycle-kit-android`.
+- **Breaking:** shared constructors take a unit ID and no `Context`; the context comes from `androidx.startup`. The 1.x Android constructors with a `Context` still work.
+- `ConsentKit.canRequestAds()` and `privacyOptionsRequired()` no longer need a `Context` (the old overloads remain on Android).
+
+### Fixed
+- Android: app open ads could return `INACTIVE` on return because the check ran before the activity was fully resumed.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added

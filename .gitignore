@@ -8,3 +8,8 @@ local.properties
 
 # Demo video (shared separately)
 *.mp4
+
+# iOS
+iosApp/build/
+*.xcuserstate
+xcuserdata/
