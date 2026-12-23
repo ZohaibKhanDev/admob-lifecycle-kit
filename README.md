@@ -5,6 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![minSdk](https://img.shields.io/badge/minSdk-23-blue)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/khubaibkhan)
 
 A small, lifecycle-safe controller for **AdMob interstitial ads** on Android 6.0+. Keep one instance in a ViewModel and it handles preloading, expiry, cooldowns, duplicate taps, Activity recreation and exactly-once results. Your screen never leaks and your flow always continues.
 
@@ -151,6 +152,12 @@ The APK is in `demo/build/outputs/apk/debug`, the AAR in `kit/build/outputs/aar`
 ## Contributing
 
 Pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [CHANGELOG](CHANGELOG.md).
+
+## Support
+
+If this kit saves you time, you can buy me a coffee:
+
+<a href="https://buymeacoffee.com/khubaibkhan"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
 
 ## License
 
